@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Gyle Hide &amp; Seek</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--acc:#e4572e;--line:#ddd8cc;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181b;--card:#222428;--ink:#f2f2f2;--mute:#9a9aa2;--acc:#ff7a52;--line:#33363c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17181b;--card:#222428;--ink:#f2f2f2;--mute:#9a9aa2;--acc:#ff7a52;--line:#33363c;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.6rem;margin:.2em 0}
+h2{font-size:1.1rem;margin:1.4em 0 .5em}
+.sub{color:var(--mute);margin:0 0 .6em;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+button{font:inherit;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5}
+input[type=text],input[type=number],input[type=password]{font:inherit;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin:6px 0}
+#gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+#gate .card{width:100%;max-width:320px;text-align:center}
+#pw{text-align:center;letter-spacing:.3em}
+#err,#hm{color:var(--acc);min-height:1.4em;margin:4px 0}
+#app{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.clock{font-size:3rem;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.big{font-size:2.2rem;font-weight:800;letter-spacing:.25em;text-align:center}
+.msg{text-align:center;margin:.2em 0 .6em}
+.chip{margin:3px 4px 3px 0;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.chip.part{border-color:var(--acc)}
+.zone details{margin:0 0 6px;color:var(--mute);font-size:.9rem}
+.shops{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px 10px;color:var(--ink)}
+.shops label{display:block}
+ul.roster{list-style:none;margin:0;padding:0}
+ul.roster li{display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}
+ul.roster li:last-child{border:0}
+.badge{font-size:.78rem;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.badge.seeker{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tap li{cursor:pointer}
+#pShops{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.shop{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ph{position:relative;aspect-ratio:4/3;background:var(--line);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:.7rem;text-align:center;padding:4px}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shop b{display:block;padding:6px 10px;font-size:.92rem}
+</style>
+</head>
+<body>
+<div id="gate"><div class="card">
+<h1>🔒 Gyle H&amp;S</h1>
+<p class="sub">Enter the code</p>
+<input id="pw" type="password" inputmode="numeric" autocomplete="off" aria-label="Password">
+<p id="err"></p>
+<button id="go" style="width:100%">Enter</button>
+</div></div>
+
+<div id="app"><main>
+<h1>Hide &amp; Seek: The Gyle 🕵️</h1>
+
+<section id="home">
+ <div class="card">
+  <input id="nm" type="text" maxlength="16" placeholder="Your name" autocomplete="off">
+  <button id="host" style="width:100%;margin-top:6px">Host a party</button>
+ </div>
+ <div class="card">
+  <p class="sub">Got a code?</p>
+  <input id="jc" type="text" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off">
+  <button id="join" style="width:100%;margin-top:6px">Join party</button>
+ </div>
+ <p id="hm"></p>
+</section>
+
+<section id="setup" hidden>
+ <div class="card"><div id="setBox"></div></div>
+ <div class="row"><button class="ghost" id="back">Back</button><button id="create">Create party</button></div>
+</section>
+
+<section id="party" hidden>
+ <div class="card"><div class="sub" style="text-align:center">Party code</div><div class="big" id="code"></div></div>
+ <div id="pTop"></div>
+ <div class="card" id="pSet" hidden></div>
+ <h2>Hiding spots: all shops + hallways</h2>
+ <div id="mapbox"></div>
+ <div id="pShops"></div>
+</section>
+</main></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* ===== EDIT THIS BIT ===== */
+// Shops are from gyleshopping.com/stores. The hallway list is a guess: rename, add or delete to match the real centre.
+// Everything listed here is always in play.
+// Photos go in photos/ and are named after the shop, e.g. photos/boots.jpg, photos/marks-spencer.jpg
+// (lower case, symbols become dashes). The placeholder shows each shop's exact file name.
+const ZONES={
+ "Hallways & common areas":["Main hallway","Food court","M&S end entrance","Morrisons end entrance","Seating areas","Toilet corridor"],
+ "Fashion":["Marks & Spencer","Next","River Island","New Look","JD Sports","Clarks","Nevisport","Trespass","Robert Anthony"],
+ "Food & Drink":["Morrisons","Starbucks","Costa","Chopstix","Baguette Express","Genki Sushi & Ramen","Subway","Greggs"],
+ "Health & Beauty":["Boots","Superdrug","Holland & Barrett","The Perfume Shop","Rituals","Beauty Boutique","Brows & Nails","My Beauty Nails","Gyle Barbers","Specsavers","Optical Express","Boots Opticians","Grape Tree"],
+ "Jewellery & Accessories":["Beaverbrooks","Pandora","Lovisa","Nomination Italy","Warren James","The Watch Lab","Claire's","Timpson"],
+ "Gifts, Toys & Books":["Waterstones","WHSmith TGJones","The Works","The Entertainer","Flying Tiger Copenhagen","Søstrene Grene","Card Factory","Yankee Candle Company","One Beyond","Born In Scotland","VPZ"],
+ "Phones, Travel & Banks":["3","EE","O2","Vodafone","Bank of Scotland","Barrhead Travel","Hays Travel","Tui","Eurochange"],
+ "Other":["Chisholm Hunter","Kitchen","WYE","NHS Unit","Murrayfield Table Tennis Club"]
+};
+const HASH="37b1267a4ff4e12dddfe443810c1f986dcf2f5e96358ab20847d28e3d80883d8";
+/* ========================= */
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug=s=>s.toLowerCase().replace(/ø/g,"o").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const ALL=Object.values(ZONES).flat();
+const view=v=>["home","setup","party"].forEach(x=>$("#"+x).hidden=x!==v);
+
+/* ---- password gate ---- */
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function unlock(){$("#gate").style.display="none";$("#app").style.display="block";try{$("#nm").value=localStorage.getItem("gyle-name")||""}catch(e){}}
+async function tryPw(){
+ if(await sha($("#pw").value.trim())===HASH){try{sessionStorage.setItem("gyle","1")}catch(e){}unlock()}
+ else{$("#err").textContent="Wrong code";$("#pw").value=""}
+}
+$("#go").onclick=tryPw;
+$("#pw").addEventListener("keydown",e=>{if(e.key==="Enter")tryPw()});
+try{if(sessionStorage.getItem("gyle")==="1")unlock()}catch(e){}
+
+/* ---- state ---- */
+const CFG={hide:2,seek:10,shops:new Set(ALL)};
+let peer=null,conns=[],hostConn=null,isHost=false,myId=null,code="",S=null,endAt=0,name="";
+const msg=t=>{view("home");$("#hm").textContent=t};
+const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const genCode=()=>Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join("");
+function getName(){
+ name=$("#nm").value.trim().slice(0,16);
+ if(!name){msg("Enter your name first");return false}
+ try{localStorage.setItem("gyle-name",name)}catch(e){}
+ return true;
+}
+
+/* ---- host setup UI ---- */
+function settings(el,onch){
+ el.innerHTML='<div class="two"><label>Hiding time (min)<input type="number" id="sh" min="1" max="30" value="'+CFG.hide+'"></label>'+
+  '<label>Seeking time (min)<input type="number" id="ss" min="1" max="60" value="'+CFG.seek+'"></label></div>'+
+  '<p class="sub" style="margin-top:12px">Everything is in play: every shop and all the hallways.</p>';
+ const rd=()=>{CFG.hide=Math.max(1,Math.min(30,+el.querySelector("#sh").value||2));CFG.seek=Math.max(1,Math.min(60,+el.querySelector("#ss").value||10));onch()};
+ el.querySelector("#sh").onchange=rd;el.querySelector("#ss").onchange=rd;
+
+}
+$("#host").onclick=()=>{if(getName()){view("setup");settings($("#setBox"),()=>{})}};
+$("#back").onclick=()=>view("home");
+
+/* ---- hosting ---- */
+$("#create").onclick=()=>{
+ if(!CFG.shops.size){alert("Pick at least one shop");return}
+ $("#create").disabled=true;startHost();
+};
+function startHost(){
+ code=genCode();
+ peer=new Peer("gylehs-"+code);
+ peer.on("open",()=>{
+  isHost=true;myId="host";$("#create").disabled=false;
+  S={phase:"lobby",players:[{id:"host",name,role:"hider",found:false}]};
+  settings($("#pSet"),()=>bc());
+  bc();
+ });
+ peer.on("error",e=>{
+  if(e.type==="unavailable-id"){peer.destroy();startHost()}
+  else{$("#create").disabled=false;msg("Connection problem ("+e.type+"). Try again.")}
+ });
+ peer.on("connection",c=>{
+  conns.push(c);
+  c.on("data",d=>hostData(c,d));
+  c.on("close",()=>{conns=conns.filter(x=>x!==c);S.players=S.players.filter(p=>p.id!==c.peer);bc()});
+ });
+}
+function hostData(c,d){
+ if(d.t==="join"){
+  if(!S.players.some(p=>p.id===c.peer))S.players.push({id:c.peer,name:String(d.name||"Player").slice(0,16),role:S.phase==="lobby"?"hider":"seeker",found:false});
+  bc();
+ }else if(d.t==="found"&&S.phase==="seeking"){
+  const p=S.players.find(x=>x.id===c.peer);if(p)p.found=true;checkAll();bc();
+ }
+}
+function checkAll(){
+ const h=S.players.filter(p=>p.role==="hider");
+ if(h.length&&h.every(p=>p.found)){S.phase="over";endAt=0}
+}
+function bc(){
+ S.shops=[...CFG.shops];S.hide=CFG.hide;S.seek=CFG.seek;
+ S.rem=endAt?Math.max(0,endAt-Date.now()):0;
+ conns.forEach(c=>c.open&&c.send({t:"s",s:S}));
+ render();
+}
+function advance(){
+ if(S.phase==="hiding"){S.phase="seeking";endAt=Date.now()+CFG.seek*60000}
+ else if(S.phase==="seeking"){S.phase="over";endAt=0}
+ bc();
+}
+
+/* ---- joining ---- */
+$("#join").onclick=()=>{
+ if(!getName())return;
+ const c=$("#jc").value.trim().toUpperCase();
+ if(c.length!==4){msg("Enter the 4-letter code");return}
+ code=c;$("#join").disabled=true;$("#hm").textContent="Connecting…";
+ peer=new Peer();
+ peer.on("open",id=>{
+  myId=id;
+  hostConn=peer.connect("gylehs-"+c,{reliable:true});
+  hostConn.on("open",()=>hostConn.send({t:"join",name}));
+  hostConn.on("data",d=>{if(d.t==="s"){S=d.s;endAt=S.rem?Date.now()+S.rem:0;render()}});
+  hostConn.on("close",()=>{$("#join").disabled=false;S=null;msg("The host left the party.")});
+  setTimeout(()=>{if(!S){$("#join").disabled=false;msg("Couldn't reach that party. Check the code.")}},9000);
+ });
+ peer.on("error",e=>{$("#join").disabled=false;msg(e.type==="peer-unavailable"?"No party with that code.":"Connection problem ("+e.type+").")});
+};
+
+/* ---- party screen ---- */
+let shopKey="";
+function render(){
+ if(!S)return;
+ view("party");
+ $("#code").textContent=code;
+ $("#pSet").hidden=!(isHost&&S.phase==="lobby");
+ const me=S.players.find(p=>p.id===myId)||{};
+ const lab={lobby:"Lobby",hiding:"Hiding time",seeking:"Seeking",over:"Game over"}[S.phase];
+ const hiders=S.players.filter(p=>p.role==="hider"),found=hiders.filter(p=>p.found).length;
+ let ins="";
+ if(S.phase==="lobby")ins=isHost?"Tap a name to switch hider / seeker, set the times, then start.":"Waiting for the host to start. You're a "+me.role+".";
+ else if(S.phase==="hiding")ins=me.role==="seeker"?"Stay put and don't peek until the timer hits zero.":"Go hide! Stay inside the zone shops.";
+ else if(S.phase==="seeking")ins=me.role==="seeker"?"Seekers, go find them!":(me.found?"You've been found.":"Stay hidden.");
+ else ins="Seekers found "+found+" of "+hiders.length+" hiders.";
+ let h='<div class="card"><div class="sub" style="text-align:center">'+lab+" · "+S.hide+" min hide, "+S.seek+' min seek</div><div id="clk" class="clock"></div><p class="msg">'+esc(ins)+"</p>";
+ if(S.phase==="seeking"&&me.role==="hider"&&!me.found)h+='<button id="fnd" style="width:100%">I\'ve been found</button>';
+ if(isHost){
+  if(S.phase==="lobby")h+='<button id="st" style="width:100%">Start game</button>';
+  else h+='<button class="ghost" id="en" style="width:100%">'+(S.phase==="over"?"Back to lobby":"End game")+"</button>";
+ }
+ h+='</div><div class="card"><div class="sub">Players ('+S.players.length+')</div><ul class="roster'+(isHost&&S.phase==="lobby"?" tap":"")+'">'+
+  S.players.map(p=>'<li data-id="'+esc(p.id)+'"><span>'+esc(p.name)+(p.id===myId?" (you)":"")+(p.found?" ✅":"")+'</span><span class="badge '+p.role+'">'+p.role+"</span></li>").join("")+
+  '</ul></div><button class="ghost" id="lv" style="width:100%">Leave party</button>';
+ $("#pTop").innerHTML=h;
+ const g=s=>$(s);
+ if(g("#fnd"))g("#fnd").onclick=()=>{hostConn&&hostConn.send({t:"found"});if(isHost){me.found=true;checkAll();bc()}else{me.found=true;render()}};
+ if(g("#st"))g("#st").onclick=()=>{
+  const sk=S.players.filter(p=>p.role==="seeker").length;
+  if(!sk||sk===S.players.length){alert("Need at least one seeker and one hider.");return}
+  S.players.forEach(p=>p.found=false);S.phase="hiding";endAt=Date.now()+CFG.hide*60000;bc();
+ };
+ if(g("#en"))g("#en").onclick=()=>{S.phase="lobby";endAt=0;S.players.forEach(p=>p.found=false);bc()};
+ g("#lv").onclick=()=>location.reload();
+ if(isHost&&S.phase==="lobby")document.querySelectorAll("ul.roster li").forEach(li=>li.onclick=()=>{
+  const p=S.players.find(x=>x.id===li.dataset.id);p.role=p.role==="hider"?"seeker":"hider";bc();
+ });
+ const k=S.shops.join("|");
+ if(k!==shopKey){
+  shopKey=k;
+  $("#pShops").innerHTML=S.shops.map(s=>'<div class="shop"><div class="ph">photos/'+slug(s)+'.jpg<img src="photos/'+slug(s)+'.jpg" alt="" loading="lazy" onerror="this.remove()"></div><b>'+esc(s)+"</b></div>").join("");
+  $("#mapbox").innerHTML='<img src="photos/map.jpg" alt="Map of the Gyle" style="width:100%;border-radius:14px;margin-bottom:12px" onerror="this.remove()">';
+ }
+ tick();
+}
+function tick(){
+ if(isHost&&S&&endAt&&Date.now()>=endAt){advance();return}
+ const el=$("#clk");if(!el||!S)return;
+ if(!endAt){el.textContent=S.phase==="over"?"🏁":"--:--";return}
+ const l=Math.max(0,Math.ceil((endAt-Date.now())/1000));
+ el.textContent=String(Math.floor(l/60)).padStart(2,"0")+":"+String(l%60).padStart(2,"0");
+}
+setInterval(tick,250);
+</script>
+</body>
+</html>
